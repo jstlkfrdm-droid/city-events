@@ -106,6 +106,11 @@ article:hover {
     transform: translateY(-3px);
 }
 
+/* Класи карток за категорією (додаються з JS) */
+article.art     { border-left-color: #0056B3; }
+article.cinema  { border-left-color: #B34700; }
+article.theatre { border-left-color: #7B1FA2; }
+
 .event-date {
     font-weight: 700;
     color: #555;
@@ -113,18 +118,33 @@ article:hover {
     margin: 10px 0 4px 0;
 }
 
+/*
+   Бейджі категорій: білий текст (#FFFFFF) на темних фонах.
+   Контраст перевірено інструментом (DevTools / Lighthouse):
+   Мистецтво #0056B3 - близько 7:1 Кіно #B34700 - близько 5.5:1
+   Театр #7B1FA2 - близько 8:1 (усі значення вище порогу 4.5:1, WCAG AA).
+   Кожна категорія має власний колір
+*/
 .badge {
     display: inline-block;
+    margin: 0;
     padding: 4px 10px;
     border-radius: 12px;
     font-size: 12px;
     font-weight: 700;
-    color: #fff;
+    color: #ffffff;
     text-transform: uppercase;
 }
 
-.badge-art { background-color: #007BFF; }
-.badge-cinema { background-color: #E67E22; }
+.badge-art     { background-color: #0056B3; }
+.badge-cinema  { background-color: #B34700; }
+.badge-theatre { background-color: #7B1FA2; }
+
+#events-count {
+    margin: 0;
+    font-weight: 700;
+    color: #555;
+}
 
 aside#details {
     padding: 24px;
