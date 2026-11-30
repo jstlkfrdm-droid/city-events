@@ -5,7 +5,7 @@
 body {
     margin: 0;
     font-family: 'Montserrat', system-ui, sans-serif;
-    font-size: 16px; 
+    font-size: 16px;
     line-height: 1.5;
     color: #2b2b2b;
     background-color: #f4f6f9;
@@ -19,12 +19,12 @@ img {
     margin-top: 12px;
 }
 
-/* 
-   ВИКОНАННЯ НЕЧІТКОЇ ВИМОГИ 
-   для передачі атмосфери свята обрано насичений святковий бордовий колір (#900C3F) 
-   як фон для шапки сайту. він асоціюється з урочистістю та театральними лаштунками. 
-   Щоб зберегти високу читабельність (контраст > 4.5:1) текст заголовка та навігації 
-   зроблено чистим білим - (#FFFFFF). 
+/*
+   ВИКОНАННЯ НЕЧІТКОЇ ВИМОГИ
+   для передачі атмосфери свята обрано насичений святковий бордовий колір (#900C3F)
+   як фон для шапки сайту. він асоціюється з урочистістю та театральними лаштунками.
+   Щоб зберегти високу читабельність (контраст > 4.5:1) текст заголовка та навігації
+   зроблено чистим білим - (#FFFFFF).
 */
 header {
     background-color: #900C3F;
@@ -37,7 +37,7 @@ header {
 /* Чітка вимога: h1 >= 28px */
 header h1 {
     margin: 0 0 16px 0;
-    font-size: 32px; 
+    font-size: 32px;
     letter-spacing: 1px;
 }
 
@@ -86,6 +86,10 @@ main {
     box-shadow: 0 2px 8px rgba(0,0,0,0.04);
 }
 
+main section + section {
+    margin-top: 28px;
+}
+
 .cards {
     display: grid;
     grid-template-columns: 1fr;
@@ -120,10 +124,7 @@ article.theatre { border-left-color: #7B1FA2; }
 
 /*
    Бейджі категорій: білий текст (#FFFFFF) на темних фонах.
-   Контраст перевірено інструментом (DevTools / Lighthouse):
-   Мистецтво #0056B3 - близько 7:1 Кіно #B34700 - близько 5.5:1
-   Театр #7B1FA2 - близько 8:1 (усі значення вище порогу 4.5:1, WCAG AA).
-   Кожна категорія має власний колір
+   Кожна категорія має власний колір.
 */
 .badge {
     display: inline-block;
@@ -144,6 +145,92 @@ article.theatre { border-left-color: #7B1FA2; }
     margin: 0;
     font-weight: 700;
     color: #555;
+}
+
+:focus-visible {
+    outline: 3px solid #0056B3;
+    outline-offset: 2px;
+}
+
+.category-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.filter-btn {
+    padding: 8px 18px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: #900C3F;
+    background-color: #ffffff;
+    border: 2px solid #900C3F;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.filter-btn:hover {
+    background-color: #f8d7da;
+}
+
+.filter-btn.active {
+    color: #ffffff;
+    background-color: #900C3F;
+}
+
+#add-event form {
+    display: grid;
+    gap: 16px;
+    max-width: 480px;
+}
+
+.form-field label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 700;
+}
+
+.form-field input,
+.form-field select {
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    color: #2b2b2b;
+    background-color: #ffffff;
+    border: 2px solid #767676;
+    border-radius: 6px;
+}
+
+.form-field input.invalid {
+    border-color: #B00020;
+}
+
+.field-error {
+    min-height: 21px;
+    margin: 4px 0 0 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #B00020;
+}
+
+.btn-submit {
+    justify-self: start;
+    padding: 10px 24px;
+    font: inherit;
+    font-weight: 700;
+    color: #ffffff;
+    background-color: #900C3F;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-submit:hover {
+    background-color: #6d0a30;
 }
 
 aside#details {

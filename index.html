@@ -24,13 +24,48 @@
                 <h2>Фільтр за датою/категорією</h2>
                 <label for="event-date">Оберіть дату:</label>
                 <input type="date" id="event-date" name="event-date">
+
+                <div class="category-filters" id="category-filters" role="group" aria-label="Фільтр за категорією">
+                    <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">Усі</button>
+                    <button type="button" class="filter-btn" data-filter="Мистецтво" aria-pressed="false">Мистецтво</button>
+                    <button type="button" class="filter-btn" data-filter="Кіно" aria-pressed="false">Кіно</button>
+                    <button type="button" class="filter-btn" data-filter="Театр" aria-pressed="false">Театр</button>
+                </div>
+            </section>
+
+            <section id="add-event">
+                <h2>Додати подію</h2>
+                <form id="event-form">
+                    <div class="form-field">
+                        <label for="event-title">Назва події:</label>
+                        <input type="text" id="event-title" name="title" required pattern=".{3,}" aria-describedby="title-error">
+                        <p class="field-error" id="title-error" aria-live="polite"></p>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="event-category">Категорія:</label>
+                        <select id="event-category" name="category" required>
+                            <option value="">Оберіть категорію</option>
+                            <option value="Мистецтво">Мистецтво</option>
+                            <option value="Кіно">Кіно</option>
+                            <option value="Театр">Театр</option>
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="new-event-date">Дата:</label>
+                        <input type="date" id="new-event-date" name="date" required>
+                    </div>
+
+                    <button type="submit" class="btn-submit">Додати подію</button>
+                </form>
             </section>
 
             <section id="events">
                 <h2>Події</h2>
                 <p id="events-count">Усього подій: 0</p>
                 <div class="cards" id="events-list">
-                    <!-- Статична заглушка з практикуму 2: видаляється в app.js через remove() -->
+                    <!-- заглушка з практикуму 2, видаляється в app.js -->
                     <article class="placeholder">
                         <span class="badge badge-art">Мистецтво</span>
                         <div class="event-date">12 листопада 2026</div>
