@@ -114,6 +114,7 @@ article:hover {
 article.art     { border-left-color: #0056B3; }
 article.cinema  { border-left-color: #B34700; }
 article.theatre { border-left-color: #7B1FA2; }
+article.holiday { border-left-color: #1B6E3C; }
 
 .event-date {
     font-weight: 700;
@@ -140,6 +141,7 @@ article.theatre { border-left-color: #7B1FA2; }
 .badge-art     { background-color: #0056B3; }
 .badge-cinema  { background-color: #B34700; }
 .badge-theatre { background-color: #7B1FA2; }
+.badge-holiday { background-color: #1B6E3C; }
 
 #events-count {
     margin: 0;
@@ -231,6 +233,38 @@ article.theatre { border-left-color: #7B1FA2; }
 
 .btn-submit:hover {
     background-color: #6d0a30;
+}
+
+.btn-submit:disabled {
+    background-color: #767676;
+    cursor: not-allowed;
+}
+
+.api-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 12px;
+}
+
+.api-loading {
+    margin: 0;
+    font-weight: 700;
+    color: #555;
+}
+
+.api-error {
+    min-height: 21px;
+    margin: 8px 0 0 0;
+    font-weight: 700;
+    color: #B00020;
+}
+
+.event-subtitle {
+    margin: 4px 0 0 0;
+    font-size: 14px;
+    font-style: italic;
+    color: #555;
 }
 
 aside#details {

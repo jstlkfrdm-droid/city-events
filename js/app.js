@@ -1,6 +1,10 @@
 console.log('app.js підключено успішно!');
 
-const events = [
+// крок 3. URL API винесено в окрему константу
+const HOLIDAYS_URL = 'https://date.nager.at/api/v3/PublicHolidays/2026/UA';
+const HOLIDAY_CATEGORY = 'Свято';
+
+let events = [
     { title: 'Виставка сучасного мистецтва "Світло"', category: 'Мистецтво', date: '2026-12-12' },
     { title: 'Фестиваль вуличного кіно', category: 'Кіно', date: '2026-12-15' },
     { title: 'Ретроспектива: Космічна одіссея 2001 року', category: 'Кіно', date: '2026-12-18' },
@@ -10,7 +14,8 @@ const events = [
 const categoryClasses = {
     'Мистецтво': 'art',
     'Кіно': 'cinema',
-    'Театр': 'theatre'
+    'Театр': 'theatre',
+    [HOLIDAY_CATEGORY]: 'holiday'
 };
 
 const placeholder = document.querySelector('#events-list .placeholder');
@@ -21,15 +26,16 @@ if (placeholder) {
 const listContainer = document.querySelector('#events-list');
 const eventsCount = document.querySelector('#events-count');
 const filterContainer = document.querySelector('#category-filters');
+const refreshButton = document.querySelector('#refresh-btn');
+const loadingText = document.querySelector('#api-loading');
+const errorText = document.querySelector('#api-error');
 
-// крок 2. вибираємо форму та її поля
 const form = document.querySelector('#event-form');
 const titleInput = document.querySelector('#event-title');
 const categorySelect = document.querySelector('#event-category');
 const dateInput = document.querySelector('#new-event-date');
 const titleError = document.querySelector('#title-error');
 
-// активний фільтр: 'all' або назва категорії
 let currentFilter = 'all';
 
 function formatDate(isoDate) {
@@ -41,6 +47,7 @@ function formatDate(isoDate) {
     });
 }
 
+// функція рендеру з практикуму 7; необов'язкове поле subtitle виводиться окремим рядком
 function renderEvents(list) {
     listContainer.innerHTML = '';
 
@@ -63,11 +70,18 @@ function renderEvents(list) {
         date.classList.add('event-date');
 
         card.append(title, category, date);
+
+        if (event.subtitle) {
+            const subtitle = document.createElement('p');
+            subtitle.textContent = event.subtitle;
+            subtitle.classList.add('event-subtitle');
+            card.append(subtitle);
+        }
+
         listContainer.append(card);
     });
 }
 
-// крок 6. перемальовуємо список з урахуванням фільтра
 function updateView() {
     const visible = currentFilter === 'all'
         ? events
@@ -88,7 +102,6 @@ function setActiveFilter() {
     });
 }
 
-// крок 8. додаткова валідація title через setCustomValidity()
 function validateTitle() {
     titleInput.setCustomValidity('');
 
@@ -108,22 +121,18 @@ titleInput.addEventListener('input', validateTitle);
 titleInput.addEventListener('invalid', validateTitle);
 
 form.addEventListener('submit', event => {
-    // крок 3. скасовуємо перезавантаження сторінки
     event.preventDefault();
 
-    // крок 4. зчитуємо значення полів
     const title = titleInput.value.trim();
     const category = categorySelect.value;
     const date = dateInput.value;
 
-    // крок 5. додаємо нову подію в масив
     events.push({ title, category, date });
 
     currentFilter = 'all';
     setActiveFilter();
     updateView();
 
-    // крок 7. очищаємо форму
     form.reset();
     titleInput.setCustomValidity('');
     titleError.textContent = '';
@@ -131,7 +140,6 @@ form.addEventListener('submit', event => {
     titleInput.focus();
 });
 
-// крок 9. делегування: один обробник кліку на контейнер кнопок-фільтрів
 filterContainer.addEventListener('click', event => {
     const button = event.target.closest('.filter-btn');
     if (!button) {
@@ -143,4 +151,66 @@ filterContainer.addEventListener('click', event => {
     updateView();
 });
 
+// крок 7. стан завантаження: текст і заблокована кнопка
+function showLoading(isLoading) {
+    loadingText.hidden = !isLoading;
+    refreshButton.disabled = isLoading;
+}
+
+// крок 8. повідомлення про помилку для користувача в окремому елементі
+function showError(message) {
+    errorText.textContent = message;
+}
+
+// крок 2. запит до Nager.Date Public Holidays: https://date.nager.at/swagger/index.html
+// офіційні свята України трактуються як загальноміські події
+async function loadHolidays() {
+    showLoading(true);
+    showError('');
+
+    try {
+        const response = await fetch(HOLIDAYS_URL);
+
+        // крок 4. fetch не вважає 404/500 помилкою, тому статус перевіряється вручну
+        if (!response.ok) {
+            const error = new Error(`Сервер відповів кодом ${response.status}`);
+            error.status = response.status;
+            throw error;
+        }
+
+        // крок 5. розбір JSON
+        const data = await response.json();
+        console.log(data);
+
+        if (!Array.isArray(data) || data.length === 0) {
+            const error = new Error('Порожня відповідь API');
+            error.status = 404;
+            throw error;
+        }
+
+        // крок 6. поля API (localName, name, date) адаптовано під об'єкт події
+        const holidays = data.map(holiday => ({
+            title: holiday.localName,
+            category: HOLIDAY_CATEGORY,
+            date: holiday.date,
+            subtitle: holiday.name
+        }));
+
+        // старі свята замінюються новими, щоб повторне завантаження не дублювало список
+        events = events.filter(event => event.category !== HOLIDAY_CATEGORY).concat(holidays);
+        updateView();
+    } catch (error) {
+        showError(error.status === 404
+            ? 'Дані про події не знайдено'
+            : 'Не вдалося завантажити дані. Спробуйте пізніше.');
+        console.error(error);
+    } finally {
+        showLoading(false);
+    }
+}
+
+// крок 10. кнопка «Оновити свята» повторно викликає запит без перезавантаження сторінки
+refreshButton.addEventListener('click', loadHolidays);
+
 updateView();
+loadHolidays();

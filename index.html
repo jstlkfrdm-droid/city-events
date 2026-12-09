@@ -30,6 +30,7 @@
                     <button type="button" class="filter-btn" data-filter="Мистецтво" aria-pressed="false">Мистецтво</button>
                     <button type="button" class="filter-btn" data-filter="Кіно" aria-pressed="false">Кіно</button>
                     <button type="button" class="filter-btn" data-filter="Театр" aria-pressed="false">Театр</button>
+                    <button type="button" class="filter-btn" data-filter="Свято" aria-pressed="false">Свята</button>
                 </div>
             </section>
 
@@ -63,6 +64,11 @@
 
             <section id="events">
                 <h2>Події</h2>
+                <div class="api-toolbar">
+                    <button type="button" class="btn-submit" id="refresh-btn">Оновити свята</button>
+                    <p class="api-loading" id="api-loading" aria-live="polite" hidden>Завантаження...</p>
+                </div>
+                <p class="api-error" id="api-error" role="alert"></p>
                 <p id="events-count">Усього подій: 0</p>
                 <div class="cards" id="events-list">
                     <!-- заглушка з практикуму 2, видаляється в app.js -->
