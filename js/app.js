@@ -1,30 +1,88 @@
+// Vue 3 обрано за простоту підключення через CDN (без Babel/JSX) та зрозумілі шаблони з v-for і computed
 console.log('app.js підключено успішно!');
 
-// крок 3. URL API винесено в окрему константу
 const HOLIDAYS_URL = 'https://date.nager.at/api/v3/PublicHolidays/2026/UA';
 const HOLIDAY_CATEGORY = 'Свято';
 
-let events = [
-    { title: 'Виставка сучасного мистецтва "Світло"', category: 'Мистецтво', date: '2026-12-12' },
-    { title: 'Фестиваль вуличного кіно', category: 'Кіно', date: '2026-12-15' },
-    { title: 'Ретроспектива: Космічна одіссея 2001 року', category: 'Кіно', date: '2026-12-18' },
-    { title: 'Вистава просто неба "Лісова пісня"', category: 'Театр', date: '2026-12-20' }
-];
-
-const categoryClasses = {
-    'Мистецтво': 'art',
-    'Кіно': 'cinema',
-    'Театр': 'theatre',
-    [HOLIDAY_CATEGORY]: 'holiday'
+const EventCard = {
+    props: ['title', 'category', 'date', 'subtitle'],
+    computed: {
+        cssClass() {
+            const classes = { 'Мистецтво': 'art', 'Кіно': 'cinema', 'Театр': 'theatre', 'Свято': 'holiday' };
+            return classes[this.category] || 'other';
+        },
+        formattedDate() {
+            const [year, month, day] = this.date.split('-').map(Number);
+            return new Date(year, month - 1, day).toLocaleDateString('uk-UA', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        },
+        // похідне значення: кількість днів до події з props date і поточної дати
+        daysLeft() {
+            const [year, month, day] = this.date.split('-').map(Number);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            return Math.round((new Date(year, month - 1, day) - today) / 86400000);
+        },
+        daysText() {
+            if (this.daysLeft === 0) {
+                return 'Сьогодні';
+            }
+            return this.daysLeft > 0 ? `Через ${this.daysLeft} дн.` : `Минуло ${-this.daysLeft} дн.`;
+        }
+    },
+    template: `
+        <article class="event" :class="cssClass" :data-category="category" :data-date="date">
+            <h3>{{ title }}</h3>
+            <p class="badge" :class="'badge-' + cssClass">{{ category }}</p>
+            <p class="event-date">{{ formattedDate }}</p>
+            <p class="event-days">{{ daysText }}</p>
+            <p v-if="subtitle" class="event-subtitle">{{ subtitle }}</p>
+        </article>`
 };
 
-const placeholder = document.querySelector('#events-list .placeholder');
-if (placeholder) {
-    placeholder.remove();
-}
+const app = Vue.createApp({
+    components: { EventCard },
+    data() {
+        return {
+            nextId: 5,
+            filter: 'all',
+            events: [
+                { id: 1, title: 'Виставка сучасного мистецтва "Світло"', category: 'Мистецтво', date: '2026-12-12' },
+                { id: 2, title: 'Фестиваль вуличного кіно', category: 'Кіно', date: '2026-12-15' },
+                { id: 3, title: 'Ретроспектива: Космічна одіссея 2001 року', category: 'Кіно', date: '2026-12-18' },
+                { id: 4, title: 'Вистава просто неба "Лісова пісня"', category: 'Театр', date: '2026-12-20' }
+            ]
+        };
+    },
+    computed: {
+        visibleEvents() {
+            return this.filter === 'all'
+                ? this.events
+                : this.events.filter(event => event.category === this.filter);
+        },
+        countText() {
+            return this.filter === 'all'
+                ? `Усього подій: ${this.events.length}`
+                : `Показано подій: ${this.visibleEvents.length} з ${this.events.length}`;
+        }
+    },
+    methods: {
+        addEvent(item) {
+            this.events.push({ id: this.nextId++, ...item });
+        },
+        setHolidays(holidays) {
+            const others = this.events.filter(event => event.category !== HOLIDAY_CATEGORY);
+            this.events = others.concat(holidays.map(item => ({ id: this.nextId++, ...item })));
+        }
+    }
+});
+const vm = app.mount('#app');
 
-const listContainer = document.querySelector('#events-list');
-const eventsCount = document.querySelector('#events-count');
+// renderEvents() з практикуму 7 замінено компонентом EventCard (v-for)
+
 const filterContainer = document.querySelector('#category-filters');
 const refreshButton = document.querySelector('#refresh-btn');
 const loadingText = document.querySelector('#api-loading');
@@ -36,67 +94,9 @@ const categorySelect = document.querySelector('#event-category');
 const dateInput = document.querySelector('#new-event-date');
 const titleError = document.querySelector('#title-error');
 
-let currentFilter = 'all';
-
-function formatDate(isoDate) {
-    const [year, month, day] = isoDate.split('-').map(Number);
-    return new Date(year, month - 1, day).toLocaleDateString('uk-UA', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-    });
-}
-
-// функція рендеру з практикуму 7; необов'язкове поле subtitle виводиться окремим рядком
-function renderEvents(list) {
-    listContainer.innerHTML = '';
-
-    list.forEach(event => {
-        const card = document.createElement('article');
-        const title = document.createElement('h3');
-        const category = document.createElement('p');
-        const date = document.createElement('p');
-
-        title.textContent = event.title;
-        category.textContent = event.category;
-        date.textContent = formatDate(event.date);
-
-        card.dataset.category = event.category;
-        card.dataset.date = event.date;
-
-        const cssClass = categoryClasses[event.category] || 'other';
-        card.classList.add('event', cssClass);
-        category.classList.add('badge', `badge-${cssClass}`);
-        date.classList.add('event-date');
-
-        card.append(title, category, date);
-
-        if (event.subtitle) {
-            const subtitle = document.createElement('p');
-            subtitle.textContent = event.subtitle;
-            subtitle.classList.add('event-subtitle');
-            card.append(subtitle);
-        }
-
-        listContainer.append(card);
-    });
-}
-
-function updateView() {
-    const visible = currentFilter === 'all'
-        ? events
-        : events.filter(event => event.category === currentFilter);
-
-    renderEvents(visible);
-
-    eventsCount.textContent = currentFilter === 'all'
-        ? `Усього подій: ${events.length}`
-        : `Показано подій: ${visible.length} з ${events.length}`;
-}
-
 function setActiveFilter() {
     filterContainer.querySelectorAll('.filter-btn').forEach(button => {
-        const isActive = button.dataset.filter === currentFilter;
+        const isActive = button.dataset.filter === vm.filter;
         button.classList.toggle('active', isActive);
         button.setAttribute('aria-pressed', String(isActive));
     });
@@ -123,15 +123,14 @@ titleInput.addEventListener('invalid', validateTitle);
 form.addEventListener('submit', event => {
     event.preventDefault();
 
-    const title = titleInput.value.trim();
-    const category = categorySelect.value;
-    const date = dateInput.value;
+    vm.addEvent({
+        title: titleInput.value.trim(),
+        category: categorySelect.value,
+        date: dateInput.value
+    });
 
-    events.push({ title, category, date });
-
-    currentFilter = 'all';
+    vm.filter = 'all';
     setActiveFilter();
-    updateView();
 
     form.reset();
     titleInput.setCustomValidity('');
@@ -146,24 +145,20 @@ filterContainer.addEventListener('click', event => {
         return;
     }
 
-    currentFilter = button.dataset.filter;
+    vm.filter = button.dataset.filter;
     setActiveFilter();
-    updateView();
 });
 
-// крок 7. стан завантаження: текст і заблокована кнопка
 function showLoading(isLoading) {
     loadingText.hidden = !isLoading;
     refreshButton.disabled = isLoading;
 }
 
-// крок 8. повідомлення про помилку для користувача в окремому елементі
 function showError(message) {
     errorText.textContent = message;
 }
 
-// крок 2. запит до Nager.Date Public Holidays: https://date.nager.at/swagger/index.html
-// офіційні свята України трактуються як загальноміські події
+// запит до Nager.Date Public Holidays: https://date.nager.at/swagger/index.html
 async function loadHolidays() {
     showLoading(true);
     showError('');
@@ -171,14 +166,12 @@ async function loadHolidays() {
     try {
         const response = await fetch(HOLIDAYS_URL);
 
-        // крок 4. fetch не вважає 404/500 помилкою, тому статус перевіряється вручну
         if (!response.ok) {
             const error = new Error(`Сервер відповів кодом ${response.status}`);
             error.status = response.status;
             throw error;
         }
 
-        // крок 5. розбір JSON
         const data = await response.json();
         console.log(data);
 
@@ -188,17 +181,12 @@ async function loadHolidays() {
             throw error;
         }
 
-        // крок 6. поля API (localName, name, date) адаптовано під об'єкт події
-        const holidays = data.map(holiday => ({
+        vm.setHolidays(data.map(holiday => ({
             title: holiday.localName,
             category: HOLIDAY_CATEGORY,
             date: holiday.date,
             subtitle: holiday.name
-        }));
-
-        // старі свята замінюються новими, щоб повторне завантаження не дублювало список
-        events = events.filter(event => event.category !== HOLIDAY_CATEGORY).concat(holidays);
-        updateView();
+        })));
     } catch (error) {
         showError(error.status === 404
             ? 'Дані про події не знайдено'
@@ -209,8 +197,6 @@ async function loadHolidays() {
     }
 }
 
-// крок 10. кнопка «Оновити свята» повторно викликає запит без перезавантаження сторінки
 refreshButton.addEventListener('click', loadHolidays);
 
-updateView();
 loadHolidays();

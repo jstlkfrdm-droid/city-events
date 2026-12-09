@@ -305,3 +305,13 @@ footer {
     main { margin-bottom: 0; }
     .cards { grid-template-columns: repeat(3, 1fr); }
 }
+
+[v-cloak] {
+    display: none;
+}
+
+.event-days {
+    font-size: 14px;
+    font-weight: 700;
+    color: #555;
+}

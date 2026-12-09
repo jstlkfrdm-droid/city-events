@@ -69,15 +69,18 @@
                     <p class="api-loading" id="api-loading" aria-live="polite" hidden>Завантаження...</p>
                 </div>
                 <p class="api-error" id="api-error" role="alert"></p>
-                <p id="events-count">Усього подій: 0</p>
-                <div class="cards" id="events-list">
-                    <!-- заглушка з практикуму 2, видаляється в app.js -->
-                    <article class="placeholder">
-                        <span class="badge badge-art">Мистецтво</span>
-                        <div class="event-date">12 листопада 2026</div>
-                        <h3>Виставка мистецтва</h3>
-                        <img src="https://placehold.co/600x400/0056B3/FFF?text=Виставка" alt="Експозиція картин у галереї">
-                    </article>
+                <div id="app" v-cloak>
+                    <p id="events-count">{{ countText }}</p>
+                    <div class="cards" id="events-list">
+                        <event-card
+                            v-for="event in visibleEvents"
+                            :key="event.id"
+                            :title="event.title"
+                            :category="event.category"
+                            :date="event.date"
+                            :subtitle="event.subtitle"
+                        ></event-card>
+                    </div>
                 </div>
             </section>
         </main>
@@ -92,6 +95,7 @@
         <p>Контакти організаторів: dailyinfo@city-events.kiyv.ua | &copy; 2026</p>
     </footer>
 
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="js/app.js" defer></script>
 </body>
 </html>
