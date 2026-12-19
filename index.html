@@ -81,6 +81,7 @@
                             :subtitle="event.subtitle"
                             :location="event.location"
                             :saved="isSaved(event.id)"
+                            :nearest="nearestIds.includes(event.id)"
                             @toggle="toggleSaved(event)"
                         ></event-card>
                     </div>

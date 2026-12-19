@@ -25,7 +25,7 @@ function loadFromLocalStorage() {
 // відкриття бази; об'єктне сховище створюється при першому запуску
 function openDB() {
     return new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, 0);
+        const request = indexedDB.open(DB_NAME, 1);
 
         request.onupgradeneeded = event => {
             const db = event.target.result;
@@ -84,7 +84,16 @@ async function migrateFromLocalStorage() {
 }
 
 const EventCard = {
-    props: ['title', 'category', 'date', 'subtitle', 'location', 'saved'],
+    props: ['title', 'category', 'date', 'subtitle', 'location', 'saved', 'nearest'],
+    data() {
+        return { animated: false };
+    },
+    mounted() {
+        // ширина смуги змінюється після першого кадру, щоб спрацював transition
+        requestAnimationFrame(() => {
+            this.animated = true;
+        });
+    },
     computed: {
         cssClass() {
             const classes = { 'Мистецтво': 'art', 'Кіно': 'cinema', 'Театр': 'theatre', 'Свято': 'holiday' };
@@ -105,6 +114,13 @@ const EventCard = {
             today.setHours(0, 0, 0, 0);
             return Math.round((new Date(year, month - 1, day) - today) / 86400000);
         },
+        // заповнення смуги: чим ближча подія, тим ширша смуга (шкала 30 днів)
+        progress() {
+            if (this.daysLeft <= 0) {
+                return 100;
+            }
+            return Math.max(5, Math.round((1 - this.daysLeft / 30) * 100));
+        },
         daysText() {
             if (this.daysLeft === 0) {
                 return 'Сьогодні';
@@ -114,11 +130,17 @@ const EventCard = {
     },
     emits: ['toggle'],
     template: `
-        <article class="event" :class="cssClass" :data-category="category" :data-date="date">
+        <article class="event" :class="[cssClass, { nearest }]" :data-category="category" :data-date="date">
             <h3>{{ title }}</h3>
             <p class="badge" :class="'badge-' + cssClass">{{ category }}</p>
             <p class="event-date">{{ formattedDate }}</p>
             <p class="event-days">{{ daysText }}</p>
+            <div class="days-progress" role="progressbar" aria-label="Наближення події"
+                aria-valuemin="0" aria-valuemax="100" :aria-valuenow="progress">
+                <div class="days-progress-fill" :class="{ past: daysLeft < 0 }"
+                    :style="{ width: (animated ? progress : 0) + '%' }"></div>
+            </div>
+            <p v-if="nearest" class="nearest-label">Найближча подія</p>
             <p v-if="subtitle" class="event-subtitle">{{ subtitle }}</p>
             <p class="event-location">{{ location }}</p>
             <button type="button" class="save-btn" :class="{ active: saved }" @click="$emit('toggle')">
@@ -143,6 +165,15 @@ const app = Vue.createApp({
         };
     },
     computed: {
+        nearestIds() {
+            const today = new Date();
+            const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            return this.events
+                .filter(event => event.date >= todayIso)
+                .sort((a, b) => a.date.localeCompare(b.date))
+                .slice(0, 3)
+                .map(event => event.id);
+        },
         visibleEvents() {
             return this.filter === 'all'
                 ? this.events
