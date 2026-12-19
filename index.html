@@ -79,8 +79,21 @@
                             :category="event.category"
                             :date="event.date"
                             :subtitle="event.subtitle"
+                            :location="event.location"
+                            :saved="isSaved(event.id)"
+                            @toggle="toggleSaved(event)"
                         ></event-card>
                     </div>
+
+                    <h3>Обрані події</h3>
+                    <p class="api-error" v-if="dbError" role="alert">{{ dbError }}</p>
+                    <p v-else-if="saved.length === 0">Немає обраних подій</p>
+                    <ul class="saved-list" v-else>
+                        <li v-for="item in saved" :key="item.id">
+                            <span>{{ item.name }} - {{ item.date }}, {{ item.location }}</span>
+                            <button type="button" class="save-btn" @click="removeSaved(item.id)">Видалити</button>
+                        </li>
+                    </ul>
                 </div>
             </section>
         </main>

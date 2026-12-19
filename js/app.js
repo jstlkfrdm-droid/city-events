@@ -3,9 +3,88 @@ console.log('app.js підключено успішно!');
 
 const HOLIDAYS_URL = 'https://date.nager.at/api/v3/PublicHolidays/2026/UA';
 const HOLIDAY_CATEGORY = 'Свято';
+const STORAGE_KEY = 'savedEvents';
+const DB_NAME = 'CityEventsDB';
+const STORE_NAME = 'savedEvents';
+const MIGRATION_FLAG = 'savedEventsMigrated';
+
+function saveToLocalStorage(items) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+}
+
+function loadFromLocalStorage() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+    } catch (error) {
+        console.error('Пошкоджені дані в localStorage:', error);
+        return [];
+    }
+}
+
+// відкриття бази; об'єктне сховище створюється при першому запуску
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, 0);
+
+        request.onupgradeneeded = event => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+async function runTransaction(mode, action) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE_NAME, mode);
+        const request = action(transaction.objectStore(STORE_NAME));
+
+        transaction.oncomplete = () => {
+            db.close();
+            resolve(request.result);
+        };
+        transaction.onerror = () => reject(transaction.error);
+    });
+}
+
+// put записує новий запис або оновлює наявний з тим самим id
+function addItem(item) {
+    return runTransaction('readwrite', store => store.put(item));
+}
+
+function getAllItems() {
+    return runTransaction('readonly', store => store.getAll());
+}
+
+function deleteItem(id) {
+    return runTransaction('readwrite', store => store.delete(id));
+}
+
+// одноразове перенесення даних із localStorage, якщо сховище порожнє
+async function migrateFromLocalStorage() {
+    if (localStorage.getItem(MIGRATION_FLAG)) {
+        return;
+    }
+
+    const existing = await getAllItems();
+    const oldItems = loadFromLocalStorage();
+
+    if (existing.length === 0) {
+        for (const item of oldItems) {
+            await addItem(item);
+        }
+    }
+
+    localStorage.setItem(MIGRATION_FLAG, 'true');
+}
 
 const EventCard = {
-    props: ['title', 'category', 'date', 'subtitle'],
+    props: ['title', 'category', 'date', 'subtitle', 'location', 'saved'],
     computed: {
         cssClass() {
             const classes = { 'Мистецтво': 'art', 'Кіно': 'cinema', 'Театр': 'theatre', 'Свято': 'holiday' };
@@ -33,6 +112,7 @@ const EventCard = {
             return this.daysLeft > 0 ? `Через ${this.daysLeft} дн.` : `Минуло ${-this.daysLeft} дн.`;
         }
     },
+    emits: ['toggle'],
     template: `
         <article class="event" :class="cssClass" :data-category="category" :data-date="date">
             <h3>{{ title }}</h3>
@@ -40,6 +120,10 @@ const EventCard = {
             <p class="event-date">{{ formattedDate }}</p>
             <p class="event-days">{{ daysText }}</p>
             <p v-if="subtitle" class="event-subtitle">{{ subtitle }}</p>
+            <p class="event-location">{{ location }}</p>
+            <button type="button" class="save-btn" :class="{ active: saved }" @click="$emit('toggle')">
+                {{ saved ? 'Прибрати з обраного' : 'Додати в обране' }}
+            </button>
         </article>`
 };
 
@@ -47,13 +131,14 @@ const app = Vue.createApp({
     components: { EventCard },
     data() {
         return {
-            nextId: 5,
             filter: 'all',
+            saved: [],
+            dbError: '',
             events: [
-                { id: 1, title: 'Виставка сучасного мистецтва "Світло"', category: 'Мистецтво', date: '2026-12-12' },
-                { id: 2, title: 'Фестиваль вуличного кіно', category: 'Кіно', date: '2026-12-15' },
-                { id: 3, title: 'Ретроспектива: Космічна одіссея 2001 року', category: 'Кіно', date: '2026-12-18' },
-                { id: 4, title: 'Вистава просто неба "Лісова пісня"', category: 'Театр', date: '2026-12-20' }
+                { id: 'event-1', title: 'Виставка сучасного мистецтва "Світло"', category: 'Мистецтво', date: '2026-12-12', location: 'Галерея сучасного мистецтва' },
+                { id: 'event-2', title: 'Фестиваль вуличного кіно', category: 'Кіно', date: '2026-12-15', location: 'Парк Шевченка' },
+                { id: 'event-3', title: 'Ретроспектива: Космічна одіссея 2001 року', category: 'Кіно', date: '2026-12-18', location: 'Кінотеатр «Жовтень»' },
+                { id: 'event-4', title: 'Вистава просто неба "Лісова пісня"', category: 'Театр', date: '2026-12-20', location: 'Літній театр' }
             ]
         };
     },
@@ -69,13 +154,48 @@ const app = Vue.createApp({
                 : `Показано подій: ${this.visibleEvents.length} з ${this.events.length}`;
         }
     },
+    async mounted() {
+        try {
+            await migrateFromLocalStorage();
+            this.saved = await getAllItems();
+        } catch (error) {
+            this.showDbError(error);
+        }
+    },
     methods: {
+        isSaved(id) {
+            return this.saved.some(item => item.id === id);
+        },
+        showDbError(error) {
+            this.dbError = 'Не вдалося відкрити локальну базу даних. Збережені події недоступні.';
+            console.error(error);
+        },
+        async toggleSaved(event) {
+            try {
+                if (this.isSaved(event.id)) {
+                    await deleteItem(event.id);
+                } else {
+                    await addItem({ id: event.id, date: event.date, name: event.title, location: event.location });
+                }
+                this.saved = await getAllItems();
+            } catch (error) {
+                this.showDbError(error);
+            }
+        },
+        async removeSaved(id) {
+            try {
+                await deleteItem(id);
+                this.saved = await getAllItems();
+            } catch (error) {
+                this.showDbError(error);
+            }
+        },
         addEvent(item) {
-            this.events.push({ id: this.nextId++, ...item });
+            this.events.push({ id: `custom-${Date.now()}`, location: 'Київ', ...item });
         },
         setHolidays(holidays) {
             const others = this.events.filter(event => event.category !== HOLIDAY_CATEGORY);
-            this.events = others.concat(holidays.map(item => ({ id: this.nextId++, ...item })));
+            this.events = others.concat(holidays.map(item => ({ id: `holiday-${item.date}`, ...item })));
         }
     }
 });
@@ -185,7 +305,8 @@ async function loadHolidays() {
             title: holiday.localName,
             category: HOLIDAY_CATEGORY,
             date: holiday.date,
-            subtitle: holiday.name
+            subtitle: holiday.name,
+            location: 'Україна'
         })));
     } catch (error) {
         showError(error.status === 404
