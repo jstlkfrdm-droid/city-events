@@ -84,7 +84,7 @@ async function migrateFromLocalStorage() {
 }
 
 const EventCard = {
-    props: ['title', 'category', 'date', 'subtitle', 'location', 'saved', 'nearest'],
+    props: ['eventId', 'title', 'category', 'date', 'subtitle', 'location', 'saved', 'nearest'],
     data() {
         return { animated: false };
     },
@@ -131,7 +131,7 @@ const EventCard = {
     emits: ['toggle'],
     template: `
         <article class="event" :class="[cssClass, { nearest }]" :data-category="category" :data-date="date">
-            <h3>{{ title }}</h3>
+            <h3><a :href="'#/events/' + eventId" data-link>{{ title }}</a></h3>
             <p class="badge" :class="'badge-' + cssClass">{{ category }}</p>
             <p class="event-date">{{ formattedDate }}</p>
             <p class="event-days">{{ daysText }}</p>
@@ -153,6 +153,8 @@ const app = Vue.createApp({
     components: { EventCard },
     data() {
         return {
+            page: 'home',
+            params: {},
             filter: 'all',
             saved: [],
             dbError: '',
@@ -165,6 +167,9 @@ const app = Vue.createApp({
         };
     },
     computed: {
+        currentEvent() {
+            return this.events.find(event => event.id === this.params.id) || null;
+        },
         nearestIds() {
             const today = new Date();
             const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -351,4 +356,69 @@ async function loadHolidays() {
 
 refreshButton.addEventListener('click', loadHolidays);
 
+// таблиця маршрутів (hash-based): шлях -> view-функція
+const routes = [
+    { path: '/', view: () => showPage('home') },
+    { path: '/events/:id', view: params => showPage('event', params) },
+    { path: '/saved', view: () => showPage('saved') }
+];
+
+function matchRoute(path) {
+    const pathParts = path.split('/').filter(Boolean);
+
+    for (const route of routes) {
+        const routeParts = route.path.split('/').filter(Boolean);
+        if (routeParts.length !== pathParts.length) {
+            continue;
+        }
+
+        const params = {};
+        const isMatch = routeParts.every((part, index) => {
+            if (part.startsWith(':')) {
+                params[part.slice(1)] = decodeURIComponent(pathParts[index]);
+                return true;
+            }
+            return part === pathParts[index];
+        });
+
+        if (isMatch) {
+            return { route, params };
+        }
+    }
+    return null;
+}
+
+function showPage(name, params = {}) {
+    vm.page = name;
+    vm.params = params;
+    window.scrollTo(0, 0);
+}
+
+function router() {
+    const path = location.hash.slice(1) || '/';
+    const match = matchRoute(path);
+
+    if (match) {
+        match.route.view(match.params);
+    } else {
+        showPage('notfound');
+    }
+}
+
+function navigate(path) {
+    location.hash = path;
+}
+
+document.addEventListener('click', event => {
+    const link = event.target.closest('a[data-link]');
+    if (!link) {
+        return;
+    }
+    event.preventDefault();
+    navigate(link.getAttribute('href').slice(1));
+});
+
+window.addEventListener('hashchange', router);
+
+router();
 loadHolidays();

@@ -405,3 +405,12 @@ article.nearest {
         transition: none;
     }
 }
+
+.event h3 a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.event h3 a:hover {
+    text-decoration: underline;
+}

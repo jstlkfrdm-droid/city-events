@@ -13,13 +13,14 @@
     <header>
         <h1>Афіша подій міста</h1>
         <nav>
-            <a href="#events">Події</a>
-            <a href="#details">Обрана подія</a>
+            <a href="#/" data-link>Події</a>
+            <a href="#/saved" data-link>Обрані</a>
         </nav>
     </header>
 
     <div class="layout">
-        <main>
+        <main id="app" v-cloak>
+            <div v-show="page === 'home'">
             <section id="filters">
                 <h2>Фільтр за датою/категорією</h2>
                 <label for="event-date">Оберіть дату:</label>
@@ -69,33 +70,58 @@
                     <p class="api-loading" id="api-loading" aria-live="polite" hidden>Завантаження...</p>
                 </div>
                 <p class="api-error" id="api-error" role="alert"></p>
-                <div id="app" v-cloak>
-                    <p id="events-count">{{ countText }}</p>
-                    <div class="cards" id="events-list">
-                        <event-card
-                            v-for="event in visibleEvents"
-                            :key="event.id"
-                            :title="event.title"
-                            :category="event.category"
-                            :date="event.date"
-                            :subtitle="event.subtitle"
-                            :location="event.location"
-                            :saved="isSaved(event.id)"
-                            :nearest="nearestIds.includes(event.id)"
-                            @toggle="toggleSaved(event)"
-                        ></event-card>
-                    </div>
-
-                    <h3>Обрані події</h3>
-                    <p class="api-error" v-if="dbError" role="alert">{{ dbError }}</p>
-                    <p v-else-if="saved.length === 0">Немає обраних подій</p>
-                    <ul class="saved-list" v-else>
-                        <li v-for="item in saved" :key="item.id">
-                            <span>{{ item.name }} - {{ item.date }}, {{ item.location }}</span>
-                            <button type="button" class="save-btn" @click="removeSaved(item.id)">Видалити</button>
-                        </li>
-                    </ul>
+                <p id="events-count">{{ countText }}</p>
+                <div class="cards" id="events-list">
+                    <event-card
+                        v-for="event in visibleEvents"
+                        :key="event.id"
+                        :event-id="event.id"
+                        :title="event.title"
+                        :category="event.category"
+                        :date="event.date"
+                        :subtitle="event.subtitle"
+                        :location="event.location"
+                        :saved="isSaved(event.id)"
+                        :nearest="nearestIds.includes(event.id)"
+                        @toggle="toggleSaved(event)"
+                    ></event-card>
                 </div>
+            </section>
+            </div>
+
+            <section v-if="page === 'event'" id="event-page">
+                <p><a href="#/" data-link>&larr; До всіх подій</a></p>
+                <div v-if="currentEvent" class="cards">
+                    <event-card
+                        :event-id="currentEvent.id"
+                        :title="currentEvent.title"
+                        :category="currentEvent.category"
+                        :date="currentEvent.date"
+                        :subtitle="currentEvent.subtitle"
+                        :location="currentEvent.location"
+                        :saved="isSaved(currentEvent.id)"
+                        :nearest="nearestIds.includes(currentEvent.id)"
+                        @toggle="toggleSaved(currentEvent)"
+                    ></event-card>
+                </div>
+                <p v-else>Подію не знайдено.</p>
+            </section>
+
+            <section v-else-if="page === 'saved'" id="saved-page">
+                <h2>Обрані події</h2>
+                <p class="api-error" v-if="dbError" role="alert">{{ dbError }}</p>
+                <p v-else-if="saved.length === 0">Немає обраних подій</p>
+                <ul class="saved-list" v-else>
+                    <li v-for="item in saved" :key="item.id">
+                        <span><a :href="'#/events/' + item.id" data-link>{{ item.name }}</a> - {{ item.date }}, {{ item.location }}</span>
+                        <button type="button" class="save-btn" @click="removeSaved(item.id)">Видалити</button>
+                    </li>
+                </ul>
+            </section>
+
+            <section v-else-if="page === 'notfound'" id="not-found-page">
+                <h2>Сторінку не знайдено</h2>
+                <p><a href="#/" data-link>Повернутися на головну</a></p>
             </section>
         </main>
 
