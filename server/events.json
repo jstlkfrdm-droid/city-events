@@ -1,0 +1,65 @@
+[
+  {
+    "id": 1,
+    "date": "2026-01-01",
+    "localName": "Новий Рік",
+    "name": "New Year's Day",
+    "countryCode": "UA"
+  },
+  {
+    "id": 2,
+    "date": "2026-03-08",
+    "localName": "Міжнародний жіночий день",
+    "name": "International Women's Day",
+    "countryCode": "UA"
+  },
+  {
+    "id": 3,
+    "date": "2026-05-01",
+    "localName": "День праці",
+    "name": "International Workers' Day",
+    "countryCode": "UA"
+  },
+  {
+    "id": 4,
+    "date": "2026-05-08",
+    "localName": "День перемоги над нацизмом у Другій світовій війні",
+    "name": "Victory day over Nazism in World War II",
+    "countryCode": "UA"
+  },
+  {
+    "id": 5,
+    "date": "2026-06-28",
+    "localName": "День Конституції",
+    "name": "Constitution Day",
+    "countryCode": "UA"
+  },
+  {
+    "id": 6,
+    "date": "2026-07-15",
+    "localName": "День Української Державності",
+    "name": "Statehood Day",
+    "countryCode": "UA"
+  },
+  {
+    "id": 7,
+    "date": "2026-08-24",
+    "localName": "День Незалежності",
+    "name": "Independence Day",
+    "countryCode": "UA"
+  },
+  {
+    "id": 8,
+    "date": "2026-10-01",
+    "localName": "День захисників і захисниць України",
+    "name": "Defender of Ukraine Day",
+    "countryCode": "UA"
+  },
+  {
+    "id": 9,
+    "date": "2026-12-25",
+    "localName": "Різдво Христове",
+    "name": "Christmas Day",
+    "countryCode": "UA"
+  }
+]

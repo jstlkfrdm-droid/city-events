@@ -1,7 +1,7 @@
-// Vue 3 обрано за простоту підключення через CDN (без Babel/JSX) та зрозумілі шаблони з v-for і computed
+// Vue 3 - підключається через CDN, без збірки
 console.log('app.js підключено успішно!');
 
-const HOLIDAYS_URL = 'https://date.nager.at/api/v3/PublicHolidays/2026/UA';
+const HOLIDAYS_URL = '/api/events';
 const HOLIDAY_CATEGORY = 'Свято';
 const STORAGE_KEY = 'savedEvents';
 const DB_NAME = 'CityEventsDB';
@@ -22,7 +22,7 @@ function loadFromLocalStorage() {
     }
 }
 
-// відкриття бази; об'єктне сховище створюється при першому запуску
+// відкриття IndexedDB
 function openDB() {
     return new Promise((resolve, reject) => {
         const request = indexedDB.open(DB_NAME, 1);
@@ -52,7 +52,7 @@ async function runTransaction(mode, action) {
     });
 }
 
-// put записує новий запис або оновлює наявний з тим самим id
+// put - додає або оновлює запис
 function addItem(item) {
     return runTransaction('readwrite', store => store.put(item));
 }
@@ -65,7 +65,7 @@ function deleteItem(id) {
     return runTransaction('readwrite', store => store.delete(id));
 }
 
-// одноразове перенесення даних із localStorage, якщо сховище порожнє
+// міграція з localStorage (один раз)
 async function migrateFromLocalStorage() {
     if (localStorage.getItem(MIGRATION_FLAG)) {
         return;
@@ -89,7 +89,7 @@ const EventCard = {
         return { animated: false };
     },
     mounted() {
-        // ширина смуги змінюється після першого кадру, щоб спрацював transition
+        // після першого кадру, щоб спрацював transition
         requestAnimationFrame(() => {
             this.animated = true;
         });
@@ -107,14 +107,14 @@ const EventCard = {
                 year: 'numeric'
             });
         },
-        // похідне значення: кількість днів до події з props date і поточної дати
+        // днів до події
         daysLeft() {
             const [year, month, day] = this.date.split('-').map(Number);
             const today = new Date();
             today.setHours(0, 0, 0, 0);
             return Math.round((new Date(year, month - 1, day) - today) / 86400000);
         },
-        // заповнення смуги: чим ближча подія, тим ширша смуга (шкала 30 днів)
+        // ширина смуги, шкала 30 днів
         progress() {
             if (this.daysLeft <= 0) {
                 return 100;
@@ -237,7 +237,7 @@ const app = Vue.createApp({
 });
 const vm = app.mount('#app');
 
-// renderEvents() з практикуму 7 замінено компонентом EventCard (v-for)
+// renderEvents() з практикуму 7 замінено на EventCard
 
 const filterContainer = document.querySelector('#category-filters');
 const refreshButton = document.querySelector('#refresh-btn');
@@ -314,7 +314,7 @@ function showError(message) {
     errorText.textContent = message;
 }
 
-// запит до Nager.Date Public Holidays: https://date.nager.at/swagger/index.html
+// запит до локального сервера (server/server.js), раніше - Nager.Date
 async function loadHolidays() {
     showLoading(true);
     showError('');
@@ -356,7 +356,7 @@ async function loadHolidays() {
 
 refreshButton.addEventListener('click', loadHolidays);
 
-// таблиця маршрутів (hash-based): шлях -> view-функція
+// маршрути: шлях -> view-функція
 const routes = [
     { path: '/', view: () => showPage('home') },
     { path: '/events/:id', view: params => showPage('event', params) },
