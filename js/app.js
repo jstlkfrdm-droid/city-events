@@ -388,9 +388,39 @@ function matchRoute(path) {
     return null;
 }
 
+const detailsPanel = document.querySelector('#details');
+
+function addParagraph(text) {
+    const paragraph = document.createElement('p');
+    paragraph.textContent = text;
+    detailsPanel.append(paragraph);
+    return paragraph;
+}
+
+// безпека: дані події виводяться через textContent, а не innerHTML (захист від XSS)
+function renderDetails(event) {
+    detailsPanel.replaceChildren();
+
+    const heading = document.createElement('h2');
+    heading.textContent = 'Деталі обраної події';
+    detailsPanel.append(heading);
+
+    if (!event) {
+        addParagraph('Місце проведення, час та вартість квитків заходу.');
+        return;
+    }
+
+    const title = document.createElement('strong');
+    title.textContent = event.title;
+    addParagraph('').append(title);
+    addParagraph(`Місце: ${event.location}`);
+    addParagraph(`Дата: ${event.date}`);
+}
+
 function showPage(name, params = {}) {
     vm.page = name;
     vm.params = params;
+    renderDetails(name === 'event' ? vm.currentEvent : null);
     window.scrollTo(0, 0);
 }
 
